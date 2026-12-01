@@ -86,27 +86,40 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    userMessage = body.message || '';
+    userMessage = (body.message || '').toString();
 
     // 🔔 ส่งแจ้งเตือนเข้า LINE ทันทีที่มีผู้ใช้พิมพ์เข้ามา
-    if (userMessage) {
+    if (userMessage.trim()) {
       sendLineMessagingAPI(userMessage);
     }
 
     const query = userMessage.trim().toLowerCase();
     const cleanQuery = query;
-    const globalIgnored = ['ก', 'ข', 'ค', 'ง', 'ส', 'ม', 'เทส', 'test', '5'];
 
     // ข้อความกรณีไม่พบข้อมูล พร้อมคำแนะนำการพิมพ์
     const notFoundReply = `ไม่พบข้อมูลที่ตรงกับ "${userMessage}"\n\n💡 **คำแนะนำการพิมพ์:**\n\nพิมพ์คำว่า **"ขอจองห้อง"** หรือ **"ตารางเวลา"**\nพิมพ์คำว่า **"ขอจองรถ"** หรือ **"กระบะ"** / **"รถตู้"**\nพิมพ์คำว่า **"ข้อมูลห้อง"** หรือ **"สถานที่"**\nกรุณาพิมพ์ชื่อ-นามสกุลจริงให้ครบถ้วน\nพิมพ์คำว่า **"สถิติ"** เพื่อดูรายงานสรุปยอดการใช้งาน`;
 
-    if (cleanQuery.length > 0 && (cleanQuery.length < 2 || globalIgnored.includes(cleanQuery))) {
+    // -------------------------------------------------------------
+    // 0. Junk / Nonsense / Single-word Fallback Filter
+    // -------------------------------------------------------------
+    const globalIgnored = [
+      'ก', 'ข', 'ค', 'ง', 'ส', 'ม', 'เทส', 'test', 'testing',
+      '5', '555', 'ฮ่าๆ', 'ฮ่า', 'haha', 'lol', 'ok', 'โอเค', 'ครับ', 'ค่ะ', 'จ้า'
+    ];
+
+    const isJunkQuery =
+      cleanQuery.length < 2 ||
+      globalIgnored.includes(cleanQuery) ||
+      /^5+$/.test(cleanQuery) ||       // ดักเลข 5 ซ้ำๆ เช่น 55, 555, 5555...
+      /^(ฮ่า)+$/.test(cleanQuery) ||   // ดัก ฮ่าๆๆ
+      /^(.)\1+$/.test(cleanQuery);     // ดักตัวอักษรซ้ำตัวเดียว เช่น กกก, aaa, 111
+
+    if (cleanQuery.length > 0 && isJunkQuery) {
       return await sendResponse({ reply: notFoundReply });
     }
 
-    // 🟢 0.1 Force Fallback for exact word "ประชุม"
-    // ถ้าพิมพ์คำว่า "ประชุม" คำเดียว ให้เด้งหน้า "ไม่พบข้อมูลที่ตรงกับ..." ทันที
-    if (query === 'ประชุม') {
+    // 🟢 0.1 Force Fallback for exact generic single words
+    if (['ประชุม', 'ห้อง', 'รถ', 'จอง'].includes(query)) {
       return await sendResponse({ reply: notFoundReply });
     }
 
@@ -118,10 +131,15 @@ export async function POST(req: Request) {
     };
 
     // -------------------------------------------------------------
-    // 0. Greeting Handler
+    // 0.2 Greeting Handler (ปรับให้แม่นยำ ไม่ชนกับคำค้นหาอื่น)
     // -------------------------------------------------------------
-    const greetingKeywords = ['สวัสดี', 'สวัสดีครับ', 'สวัสดีค่ะ', 'หวัดดี', 'hi', 'hello', 'สอบถาม', 'เริ่ม'];
-    if (greetingKeywords.some((kw) => query === kw || query.includes(kw))) {
+    const exactGreetings = ['สวัสดี', 'สวัสดีครับ', 'สวัสดีค่ะ', 'หวัดดี', 'hi', 'hello', 'hey', 'เริ่ม', 'เริ่มต้น', 'help', 'ช่วยเหลือ'];
+    const prefixGreetings = ['สวัสดี', 'หวัดดี', 'สอบถามหน่อย', 'สอบถามครับ', 'สอบถามค่ะ'];
+
+    if (
+      exactGreetings.includes(query) ||
+      prefixGreetings.some((kw) => query.startsWith(kw) && query.length <= 20)
+    ) {
       return await sendResponse({
         reply: `สวัสดีครับ! 👋 ผมคือ **PACC e-Office Assistant** ยินดีให้บริการครับ\n\nคุณสามารถพิมพ์สอบถามข้อมูลได้ดังนี้ครับ:\n**จองห้องประชุม / รถยนต์:** พิมพ์ **"ขอจองห้อง"** หรือ **"ขอจองรถ"**\n**ค้นหาห้องประชุม:** พิมพ์ชื่อห้อง เช่น **"ห้องประชุม 2 (ห้องเล็ก)"** หรือ **"ขอห้องออนไลน์"**\n**ค้นหารายการรถ:** พิมพ์ **"รายการรถ"**, **"กระบะ"** หรือ **"รถตู้"**\n**ดูสถิติการใช้งาน:** พิมพ์ **"สถิติ"**`,
       });
@@ -220,11 +238,13 @@ export async function POST(req: Request) {
     }
 
     const carsData = readJsonFile<any[]>(path.join(dataDir, 'cars_info.json'));
-    if (carsData && query.length >= 2) {
+    if (carsData && query.length >= 3) {
+      const searchKey = query.replace(/\s+/g, '');
+      // ป้องกันการพิมพ์เลขสั้นๆ 2-3 ตัวแล้วไปตรงกับเลขทะเบียนแบบบังเอิญ
       const matchedCar = carsData.find((car) => {
         const license = (car.licensePlate || car.license || '').toLowerCase().replace(/\s+/g, '');
-        const searchKey = query.replace(/\s+/g, '');
-        return license && (searchKey.includes(license) || license.includes(searchKey));
+        if (!license) return false;
+        return searchKey === license || (searchKey.length >= 4 && (searchKey.includes(license) || license.includes(searchKey)));
       });
 
       if (matchedCar) {
@@ -305,13 +325,13 @@ export async function POST(req: Request) {
       });
 
       if (!matchedRoom) {
-        const isRoomContext = ['ห้อง', 'room'].some((k) => query.includes(k)) || /^\d+$/.test(query);
+        const isRoomContext = ['ห้อง', 'room'].some((k) => query.includes(k)) || /^\d{1,2}$/.test(query);
         const userNumMatch = query.match(/\d+/);
 
         if (isRoomContext && userNumMatch) {
           const userNum = userNumMatch[0];
           matchedRoom = roomsData.find((room) => {
-            const roomNumMatch = room.name.toLowerCase().match(/\d+/);
+            const roomNumMatch = (room.name || '').toLowerCase().match(/\d+/);
             return roomNumMatch ? roomNumMatch[0] === userNum : false;
           });
         }
@@ -322,7 +342,7 @@ export async function POST(req: Request) {
         const imgMarkdown = imageUrl ? `![${matchedRoom.name}](${imageUrl})\n\n` : '';
         let roomId = matchedRoom.id || matchedRoom.roomId;
         if (!roomId) {
-          roomId = matchedRoom.name.includes('คณะกรรมการ') ? '81' : '10';
+          roomId = (matchedRoom.name || '').includes('คณะกรรมการ') ? '81' : '10';
         }
 
         return await sendResponse({
@@ -525,14 +545,18 @@ export async function POST(req: Request) {
       'ใช้งาน', 'ใช้', 'การใช้งาน', 'ระบบ', 'ทดสอบ', 'test', 'ขอใช้งาน', 'เปิดใช้งาน',
       'สถานะ', 'เช็คสถานะ', 'ป.ป.ท.', 'สำนักงาน', 'ตรวจสอบสถานะ', 'เทส', 'วันที่',
       'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-      'กรกฎาคม', 'สิงหาคม', 'สิงหา', 'สิง', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      'กรกฎาคม', 'สิงหาคม', 'สิงหา', 'สิง', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+      'เรื่อง', 'คณะอนุกรรมการ', 'ประชุมคณะ', 'จองสำเร็จ', 'รออนุมัติ'
     ];
     
     const isIgnoredQuery = ignoredKeywords.some((kw) => query === kw);
     const cleanQueryText = query.trim();
     const exactQueryNoSpace = cleanQueryText.replace(/\s+/g, '');
 
-    if (!isIgnoredQuery) {
+    // ป้องกันการนำตัวเลขล้วนสั้นๆ 1-4 หลัก (เช่น 555, 2568) ไปค้นหาแบบ LIKE %...% ในฐานข้อมูล
+    const isShortNumberOnly = /^\d{1,4}$/.test(cleanQueryText);
+
+    if (!isIgnoredQuery && !isShortNumberOnly && cleanQueryText.length >= 2) {
       let carCount = 0;
       let roomCount = 0;
       let carResultsList: string[] = [];
@@ -669,6 +693,7 @@ export async function POST(req: Request) {
     // -------------------------------------------------------------
     return await sendResponse({ reply: notFoundReply });
   } catch (error: any) {
+    console.error('API Route Error:', error);
     return await sendResponse({ reply: 'เกิดข้อผิดพลาดในการประมวลผลข้อมูล' }, 500);
   }
 }
