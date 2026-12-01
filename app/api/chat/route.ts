@@ -41,6 +41,7 @@ async function sendLineMessagingAPI(userMessage: string) {
           },
         ],
       }),
+      signal: AbortSignal.timeout(5000),
     });
   } catch (err) {
     console.error('LINE Messaging API Error:', err);
@@ -90,11 +91,11 @@ export async function POST(req: Request) {
 
     // 🔔 ส่งแจ้งเตือนเข้า LINE ทันทีที่มีผู้ใช้พิมพ์เข้ามา
     if (userMessage.trim()) {
-      sendLineMessagingAPI(userMessage);
+      await sendLineMessagingAPI(userMessage);
     }
 
     const query = userMessage.trim().toLowerCase();
-    const cleanQuery = query;
+    const cleanQuery = query.replace(/\s+/g, ' ').trim();
 
     // ข้อความกรณีไม่พบข้อมูล พร้อมคำแนะนำการพิมพ์
     const notFoundReply = `ไม่พบข้อมูลที่ตรงกับ "${userMessage}"\n\n💡 **คำแนะนำการพิมพ์:**\n\nพิมพ์คำว่า **"ขอจองห้อง"** หรือ **"ตารางเวลา"**\nพิมพ์คำว่า **"ขอจองรถ"** หรือ **"กระบะ"** / **"รถตู้"**\nพิมพ์คำว่า **"ข้อมูลห้อง"** หรือ **"สถานที่"**\nกรุณาพิมพ์ชื่อ-นามสกุลจริงให้ครบถ้วน\nพิมพ์คำว่า **"สถิติ"** เพื่อดูรายงานสรุปยอดการใช้งาน`;
@@ -103,8 +104,10 @@ export async function POST(req: Request) {
     // 0. Junk / Nonsense / Single-word Fallback Filter
     // -------------------------------------------------------------
     const globalIgnored = [
-      'ก', 'ข', 'ค', 'ง', 'ส', 'ม', 'เทส', 'test', 'testing',
-      '5', '555', 'ฮ่าๆ', 'ฮ่า', 'haha', 'lol', 'ok', 'โอเค', 'ครับ', 'ค่ะ', 'จ้า'
+      'ก', 'ข', 'ค', 'ง', 'ส', 'ม', 'สำ', 'สาร', 'แก้ว', 'เทส', 'test', 'testing',
+      '5', '555', 'ฮ่าๆ', 'ฮ่า', 'haha', 'lol', 'ok', 'โอเค', 'ครับ', 'ค่ะ', 'จ้า',
+      'ดี', 'ดีมาก', 'เยี่ยม', 'สุดยอด', 'ขอบคุณ', 'ขอบใจ',
+      'มา', 'ไป', 'ดู', 'หา', 'เอา', 'มี', 'เป็น', 'อยู่', 'คือ', 'ทำ', 'ให้', 'ได้'
     ];
 
     const isJunkQuery =
@@ -119,7 +122,7 @@ export async function POST(req: Request) {
     }
 
     // 🟢 0.1 Force Fallback for exact generic single words
-    if (['ประชุม', 'ห้อง', 'รถ', 'จอง'].includes(query)) {
+    if (['ประชุม', 'ห้อง', 'รถ', 'จอง'].includes(cleanQuery)) {
       return await sendResponse({ reply: notFoundReply });
     }
 
@@ -240,7 +243,6 @@ export async function POST(req: Request) {
     const carsData = readJsonFile<any[]>(path.join(dataDir, 'cars_info.json'));
     if (carsData && query.length >= 3) {
       const searchKey = query.replace(/\s+/g, '');
-      // ป้องกันการพิมพ์เลขสั้นๆ 2-3 ตัวแล้วไปตรงกับเลขทะเบียนแบบบังเอิญ
       const matchedCar = carsData.find((car) => {
         const license = (car.licensePlate || car.license || '').toLowerCase().replace(/\s+/g, '');
         if (!license) return false;
@@ -548,15 +550,18 @@ export async function POST(req: Request) {
       'กรกฎาคม', 'สิงหาคม', 'สิงหา', 'สิง', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
       'เรื่อง', 'คณะอนุกรรมการ', 'ประชุมคณะ', 'จองสำเร็จ', 'รออนุมัติ'
     ];
-    
-    const isIgnoredQuery = ignoredKeywords.some((kw) => query === kw);
-    const cleanQueryText = query.trim();
+
+    const isIgnoredQuery = ignoredKeywords.some((kw) => cleanQuery === kw);
+    const cleanQueryText = cleanQuery;
     const exactQueryNoSpace = cleanQueryText.replace(/\s+/g, '');
 
     // ป้องกันการนำตัวเลขล้วนสั้นๆ 1-4 หลัก (เช่น 555, 2568) ไปค้นหาแบบ LIKE %...% ในฐานข้อมูล
     const isShortNumberOnly = /^\d{1,4}$/.test(cleanQueryText);
 
-    if (!isIgnoredQuery && !isShortNumberOnly && cleanQueryText.length >= 2) {
+    // ต้องมีความยาวอย่างน้อย 5 ตัวอักษรขึ้นไปถึงจะนำไปค้นหาแบบ LIKE %...% ในฐานข้อมูล (คำสั้นอย่าง "แก้ว" มี length 4)
+    const isTooShortForDbSearch = cleanQueryText.length < 5;
+
+    if (!isIgnoredQuery && !isShortNumberOnly && !isTooShortForDbSearch) {
       let carCount = 0;
       let roomCount = 0;
       let carResultsList: string[] = [];
