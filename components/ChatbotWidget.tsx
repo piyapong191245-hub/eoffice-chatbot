@@ -32,7 +32,7 @@ export default function ChatbotWidget() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
 
-  const initialGreeting = 'สวัสดีครับ ผมคือผู้ช่วยระบบ **e-Office (สำนักงาน ป.ป.ท.)**\n\nสามารถสอบถามข้อมูลการจอง **ห้องประชุม** หรือ **รถยนต์ส่วนกลาง** ได้เลยครับ';
+  const initialGreeting = 'สวัสดีครับ ผมคือผู้ช่วยระบบ **e-Office (สำนักงาน ป.ป.ท.)**\n\nสามารถสอบถามข้อมูลการจอง **ห้องประชุม** หรือ **จองรถยนต์ส่วนกลาง** ได้เลยครับ';
 
   const [messages, setMessages] = useState<MessageType[]>([
     {
@@ -203,7 +203,7 @@ export default function ChatbotWidget() {
 
               <div>
                 <h3 className="font-bold text-sm tracking-wide text-amber-300">PACC e-Office Assistant</h3>
-                <p className="text-[11px] text-blue-200">ระบบสอบถามการจองห้องประชุม & รถยนต์</p>
+                <p className="text-[11px] text-blue-200">ระบบสอบถามการจองห้องประชุม & จองรถยนต์</p>
               </div>
             </div>
 

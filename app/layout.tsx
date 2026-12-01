@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "PACC e-Office Assistant",
-  description: "ระบบสอบถามการจองห้องประชุม & รถยนต์ สำนักงาน ป.ป.ท.",
+  description: "ระบบสอบถามการจองห้องประชุม & จองรถยนต์ สำนักงาน ป.ป.ท.",
   icons: {
     icon: "/pacc_logo.png",
   },
