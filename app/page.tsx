@@ -1,35 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
 import Image from 'next/image';
 import ChatbotWidget from '@/components/ChatbotWidget';
 
 export default function Home() {
-  useEffect(() => {
-    let isMounted = true;
-
-    const autoSyncExcel = async () => {
-      try {
-        await fetch('/api/sync-excel', {
-          method: 'GET',
-          cache: 'no-store',
-        });
-      } catch (err) {
-        if (isMounted) {
-          console.error('Auto Sync Failed:', err);
-        }
-      }
-    };
-
-    autoSyncExcel();
-    const interval = setInterval(autoSyncExcel, 10000);
-
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
-
   return (
     <main className="relative min-h-screen w-full bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 flex flex-col items-center justify-center p-6 overflow-hidden">
       {/* แสงเอฟเฟกต์สีน้ำเงิน-ทองจางๆ หลังฉาก */}

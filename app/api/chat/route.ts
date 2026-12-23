@@ -221,7 +221,7 @@ export async function POST(req: Request) {
             .map((car) => {
               const imageUrl = formatImageUrl(car.image);
               const imgMarkdown = imageUrl ? `![${car.licensePlate || car.license}](${imageUrl})\n` : '';
-              return `### 🚗 **ทะเบียน: ${car.licensePlate || car.license}**\n${imgMarkdown}**ประเภท:** ${car.type || '-'}\n**รองรับ:** ${car.capacity} ที่นั่ง\n**ผู้ดูแล:** ${car.caretaker || '-'}\n**สถานะ:** ${car.status}`;
+              return `### 🚗 **ทะเบียน: ${car.licensePlate || car.license}**\n${imgMarkdown}**ประเภท:** ${car.type || '-'}\n\n**รองรับ:** ${car.capacity} ที่นั่ง\n\n**ผู้ดูแล:** ${car.caretaker || '-'}\n\n**สถานะ:** ${car.status}`;
             })
             .join('\n\n---\n\n');
 
@@ -255,7 +255,7 @@ export async function POST(req: Request) {
         const carId = matchedCar.id || matchedCar.carId || matchedCar.licensePlate || matchedCar.license;
 
         return await sendResponse({
-          reply: `🚗 **ข้อมูลรถยนต์ส่วนกลาง:**\n\n${imgMarkdown}**ทะเบียน:** ${matchedCar.licensePlate || matchedCar.license}\n**ประเภท:** ${matchedCar.type || '-'}\n**จำนวนที่นั่ง:** รองรับ ${matchedCar.capacity} ที่นั่ง\n**ผู้ดูแลรถ:** ${matchedCar.caretaker || '-'}\n**สถานะ:** ${matchedCar.status}\n\n💡 สามารถสแกน QR Code เพื่อดูรายละเอียดเพิ่มเติมได้ครับ`,
+          reply: `🚗 **ข้อมูลรถยนต์ส่วนกลาง:**\n\n${imgMarkdown}**ทะเบียน:** ${matchedCar.licensePlate || matchedCar.license}\n\n**ประเภท:** ${matchedCar.type || '-'}\n\n**จำนวนที่นั่ง:** รองรับ ${matchedCar.capacity} ที่นั่ง\n\n**ผู้ดูแลรถ:** ${matchedCar.caretaker || '-'}\n\n**สถานะ:** ${matchedCar.status}\n\n💡 สามารถสแกน QR Code เพื่อดูรายละเอียดเพิ่มเติมได้ครับ`,
           carUrl: `https://pacc.eoffice.go.th/car-reservation/car_detail/${encodeURIComponent(carId)}`,
         });
       }
@@ -266,7 +266,7 @@ export async function POST(req: Request) {
           .map((car) => {
             const imageUrl = formatImageUrl(car.image);
             const imgMarkdown = imageUrl ? `![${car.licensePlate || car.license}](${imageUrl})\n` : '';
-            return `### 🚗 **ทะเบียน: ${car.licensePlate || car.license || '-'}**\n${imgMarkdown}**ประเภท:** ${car.type || '-'}\n**รองรับ:** ${car.capacity} ที่นั่ง\n**ผู้ดูแล:** ${car.caretaker || '-'}\n**สถานะ:** ${car.status}`;
+            return `### 🚗 **ทะเบียน: ${car.licensePlate || car.license || '-'}**\n${imgMarkdown}**ประเภท:** ${car.type || '-'}\n\n**รองรับ:** ${car.capacity} ที่นั่ง\n\n**ผู้ดูแล:** ${car.caretaker || '-'}\n\n**สถานะ:** ${car.status}`;
           })
           .join('\n\n---\n\n');
 
@@ -310,7 +310,7 @@ export async function POST(req: Request) {
             .map((room) => {
               const imageUrl = formatImageUrl(room.image);
               const imgMarkdown = imageUrl ? `![${room.name}](${imageUrl})\n` : '';
-              return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n**รองรับ:** ${room.capacity} คน\n**สถานะ:** ${room.status}`;
+              return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n\n**รองรับ:** ${room.capacity} คน\n\n**สถานะ:** ${room.status}`;
             })
             .join('\n\n---\n\n');
 
@@ -348,7 +348,7 @@ export async function POST(req: Request) {
         }
 
         return await sendResponse({
-          reply: `🚪 **${matchedRoom.name}**\n\n${imgMarkdown}**สถานที่:** ${matchedRoom.location}\n**รองรับ:** ${matchedRoom.capacity} คน\n**สถานะ:** ${matchedRoom.status}`,
+          reply: `🚪 **${matchedRoom.name}**\n\n${imgMarkdown}**สถานที่:** ${matchedRoom.location}\n\n**รองรับ:** ${matchedRoom.capacity} คน\n\n**สถานะ:** ${matchedRoom.status}`,
           roomUrl: `https://pacc.eoffice.go.th/room-booking/room/${roomId}`,
         });
       }
@@ -370,7 +370,7 @@ export async function POST(req: Request) {
             .map((room) => {
               const imageUrl = formatImageUrl(room.image);
               const imgMarkdown = imageUrl ? `![${room.name}](${imageUrl})\n` : '';
-              return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n**รองรับ:** ${room.capacity} คน\n**สถานะ:** ${room.status}`;
+              return `### 🚪 **${room.name}**\n\n${imgMarkdown}**สถานที่:** ${room.location}\n\n**รองรับ:** ${room.capacity} คน\n\n**สถานะ:** ${room.status}`;
             })
             .join('\n\n---\n\n');
 
@@ -403,7 +403,7 @@ export async function POST(req: Request) {
             .map((room) => {
               const imageUrl = formatImageUrl(room.image);
               const imgMarkdown = imageUrl ? `![${room.name}](${imageUrl})\n` : '';
-              return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n**รองรับ:** ${room.capacity} คน\n**สถานะ:** ${room.status}`;
+              return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n\n**รองรับ:** ${room.capacity} คน\n\n**สถานะ:** ${room.status}`;
             })
             .join('\n\n---\n\n');
 
@@ -422,7 +422,7 @@ export async function POST(req: Request) {
           .map((room) => {
             const imageUrl = formatImageUrl(room.image);
             const imgMarkdown = imageUrl ? `![${room.name}](${imageUrl})\n` : '';
-            return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n**รองรับ:** ${room.capacity} คน\n**สถานะ:** ${room.status}`;
+            return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n\n**รองรับ:** ${room.capacity} คน\n\n**สถานะ:** ${room.status}`;
           })
           .join('\n\n---\n\n');
 
@@ -474,7 +474,7 @@ export async function POST(req: Request) {
               .map((room) => {
                 const imageUrl = formatImageUrl(room.image);
                 const imgMarkdown = imageUrl ? `![${room.name}](${imageUrl})\n` : '';
-                return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n**รองรับ:** ${room.capacity} คน\n**สถานะ:** ${room.status}`;
+                return `### 🚪 **${room.name}**\n${imgMarkdown}**สถานที่:** ${room.location}\n\n**รองรับ:** ${room.capacity} คน\n\n**สถานะ:** ${room.status}`;
               })
               .join('\n\n---\n\n');
 
@@ -574,23 +574,29 @@ export async function POST(req: Request) {
       try {
         const [carRows]: any = await pool.query(
           `
-          SELECT res_id, fullname, res_datestart, res_dateend, res_endlocat, res_objective, text_status 
+          SELECT 
+            id, 
+            booker_name, 
+            start_time, 
+            end_time, 
+            destination, 
+            purpose, 
+            status 
           FROM vehicle_bookings 
-          WHERE REPLACE(fullname, ' ', '') LIKE ? 
-             OR REPLACE(owner_fullname, ' ', '') LIKE ? 
-             OR res_endlocat LIKE ? 
-             OR res_objective LIKE ?
-          ORDER BY res_datestart DESC 
+          WHERE REPLACE(booker_name, ' ', '') LIKE ? 
+             OR destination LIKE ? 
+             OR purpose LIKE ?
+          ORDER BY start_time DESC 
           LIMIT 5
         `,
-          [searchPatternNoSpace, searchPatternNoSpace, searchPattern, searchPattern]
+          [searchPatternNoSpace, searchPattern, searchPattern]
         );
 
         if (Array.isArray(carRows) && carRows.length > 0) {
           carCount = carRows.length;
           carResultsList = carRows.map((item: any) => {
-            const startDate = new Date(item.res_datestart);
-            const endDate = new Date(item.res_dateend);
+            const startDate = new Date(item.start_time);
+            const endDate = new Date(item.end_time);
 
             const formattedDate = !isNaN(startDate.getTime())
               ? startDate.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -605,13 +611,20 @@ export async function POST(req: Request) {
 
             const timeDisplay = startTimeStr && endTimeStr ? ` (${startTimeStr} - ${endTimeStr} น.)` : '';
 
+            let statusText = item.status || 'จองสำเร็จ';
+            if (['approved', 'อนุมัติการจอง', 'จองสำเร็จ'].includes(item.status)) {
+              statusText = 'จองสำเร็จ';
+            } else if (['pending', 'รออนุมัติ'].includes(item.status)) {
+              statusText = 'รออนุมัติ';
+            }
+
             return (
-              `**รายการจองรถ #${item.res_id}**\n\n` +
+              `**รายการจองรถ #${item.id}**\n\n` +
               `**วันที่:** ${formattedDate}${timeDisplay}\n\n` +
-              `**ปลายทาง:** ${item.res_endlocat || '-'}\n\n` +
-              `**วัตถุประสงค์:** ${item.res_objective || '-'}\n\n` +
-              `**ผู้จอง:** ${item.fullname || '-'}\n\n` +
-              `**สถานะ:** ${item.text_status || '-'}`
+              `**ปลายทาง:** ${item.destination || '-'}\n\n` +
+              `**วัตถุประสงค์:** ${item.purpose || '-'}\n\n` +
+              `**ผู้จอง:** ${item.booker_name || '-'}\n\n` +
+              `**สถานะ:** ${statusText}`
             );
           });
         }
